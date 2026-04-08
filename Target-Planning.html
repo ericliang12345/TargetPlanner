@@ -44,11 +44,9 @@
       const [selectedJobTitles, setSelectedJobTitles] = React.useState([]);
       const [industryInput, setIndustryInput] = React.useState('');
       const [selectedIndustries, setSelectedIndustries] = React.useState([]);
-      const [keywordTags, setKeywordTags] = React.useState(['ML', 'Vision AI', 'Computer Vision']);
-      const [isKeywordModalOpen, setIsKeywordModalOpen] = React.useState(false);
-      const [keywordDraft, setKeywordDraft] = React.useState('');
       const [searchRule, setSearchRule] = React.useState('');
       const [excludeRule, setExcludeRule] = React.useState('');
+      const [emailTemplate, setEmailTemplate] = React.useState('');
       const [validationErrors, setValidationErrors] = React.useState({});
       const [chatInput, setChatInput] = React.useState('');
       const [chatMessages, setChatMessages] = React.useState([
@@ -59,7 +57,7 @@
       const steps = [
         { id: 1, title: '定義目標市場' },
         { id: 2, title: '選擇通路' },
-        { id: 3, title: '精煉條件' },
+        { id: 3, title: '詳細設定' },
         { id: 4, title: '確認與搜尋' }
       ];
 
@@ -161,28 +159,6 @@
         setSelectedValues(selectedValues.filter((item) => item !== value));
       };
 
-      const saveKeywordDraft = () => {
-        const newKeywords = keywordDraft
-          .split(/[\n,]/)
-          .map((item) => item.trim())
-          .filter(Boolean);
-
-        if (!newKeywords.length) {
-          setIsKeywordModalOpen(false);
-          setKeywordDraft('');
-          return;
-        }
-
-        const merged = [...keywordTags];
-        newKeywords.forEach((kw) => {
-          if (!merged.includes(kw)) merged.push(kw);
-        });
-
-        setKeywordTags(merged);
-        setKeywordDraft('');
-        setIsKeywordModalOpen(false);
-      };
-
       const getChatbotReply = (message) => {
         const text = message.toLowerCase();
         if (text.includes('職稱')) return '建議優先鎖定 CTO、CIO、Engineering Director、AI Lead。';
@@ -231,7 +207,7 @@
 - 選擇通路: ${selectedChannel || '未填寫'}
 - 區域 (國家): ${selectedCountry.trim() || '未填寫'}
 
-## 推廣產品
+## 推薦產品
 - 產品名稱: ${productName.trim() || '未填寫'}
 - 產品連結: ${productLink.trim() || '未填寫'}
 - 產品特色介紹:
@@ -244,15 +220,14 @@ ${toBulletList(selectedJobTitles)}
 ### 產業
 ${toBulletList(selectedIndustries)}
 
-## 關鍵字條件
-### 關鍵字
-${toBulletList(keywordTags)}
-
 ### 搜尋規則
 ${searchRule.trim() ? searchRule.trim().split('\n').map((line) => `- ${line}`).join('\n') : '- 未填寫'}
 
 ### 排除條件規則
 ${excludeRule.trim() ? excludeRule.trim().split('\n').map((line) => `- ${line}`).join('\n') : '- 未填寫'}
+
+### 開發信參考範本
+${emailTemplate.trim() ? emailTemplate.trim().split('\n').map((line) => `- ${line}`).join('\n') : '- 未填寫'}
 
 ---
 記錄日期: ${date}
@@ -301,7 +276,7 @@ ${excludeRule.trim() ? excludeRule.trim().split('\n').map((line) => `- ${line}`)
             </div>
 
             <div>
-              <label className="block text-sm text-gray-400 mb-1">加入推廣產品</label>
+              <label className="block text-sm text-gray-400 mb-1">推薦產品</label>
               <div className="space-y-3">
                 <input
                   type="text"
@@ -502,21 +477,7 @@ ${excludeRule.trim() ? excludeRule.trim().split('\n').map((line) => `- ${line}`)
       const Step3 = () => (
         <div className="space-y-6 animate-fade-in">
           <div className="bg-[#2a2d3e] p-6 rounded-lg border border-gray-700">
-            <h3 className="text-sm font-medium text-gray-300 mb-4">關鍵字條件設定</h3>
-            <div className="flex flex-wrap gap-2 mb-6">
-              {keywordTags.map((kw) => (
-                <span key={kw} className="px-3 py-1.5 bg-blue-600/20 border border-blue-500/30 rounded-full text-sm text-blue-400">
-                  {kw}
-                </span>
-              ))}
-              <button
-                type="button"
-                onClick={() => setIsKeywordModalOpen(true)}
-                className="px-3 py-1.5 border border-dashed border-gray-600 rounded-full text-sm text-gray-400 hover:text-white hover:border-gray-400"
-              >
-                + 新增
-              </button>
-            </div>
+            <h3 className="text-sm font-medium text-gray-300 mb-4">詳細設定</h3>
 
             <div className="space-y-4">
               <div>
@@ -543,6 +504,16 @@ ${excludeRule.trim() ? excludeRule.trim().split('\n').map((line) => `- ${line}`)
                   value={excludeRule}
                   onChange={(e) => setExcludeRule(e.target.value)}
                   placeholder="請輸入排除規則，例如：排除 Intern、Student、Freelancer。"
+                  className="w-full bg-[#1e2130] border border-gray-700 rounded-md p-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+              <div>
+                <label className="text-xs text-gray-500 block mb-1">開發信參考範本 (非必填)</label>
+                <textarea
+                  rows="5"
+                  value={emailTemplate}
+                  onChange={(e) => setEmailTemplate(e.target.value)}
+                  placeholder="可貼上開發信參考內容，例如：開場白、自我介紹、產品價值、CTA。"
                   className="w-full bg-[#1e2130] border border-gray-700 rounded-md p-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
@@ -599,12 +570,6 @@ ${excludeRule.trim() ? excludeRule.trim().split('\n').map((line) => `- ${line}`)
                   {selectedIndustries.length ? selectedIndustries.join(', ') : '未填寫'}
                 </div>
               </div>
-              <div>
-                <div className="text-gray-400 mb-1">關鍵字條件</div>
-                <div className="text-white bg-[#1e2130] border border-gray-700 rounded-md px-3 py-2">
-                  {keywordTags.length ? keywordTags.join(', ') : '未填寫'}
-                </div>
-              </div>
               <div className="md:col-span-2">
                 <div className="text-gray-400 mb-1">搜尋規則 *</div>
                 <div className="text-white bg-[#1e2130] border border-gray-700 rounded-md px-3 py-2 whitespace-pre-wrap">{searchRule || '未填寫'}</div>
@@ -612,6 +577,10 @@ ${excludeRule.trim() ? excludeRule.trim().split('\n').map((line) => `- ${line}`)
               <div className="md:col-span-2">
                 <div className="text-gray-400 mb-1">排除條件規則</div>
                 <div className="text-white bg-[#1e2130] border border-gray-700 rounded-md px-3 py-2 whitespace-pre-wrap">{excludeRule || '未填寫'}</div>
+              </div>
+              <div className="md:col-span-2">
+                <div className="text-gray-400 mb-1">開發信參考範本</div>
+                <div className="text-white bg-[#1e2130] border border-gray-700 rounded-md px-3 py-2 whitespace-pre-wrap">{emailTemplate || '未填寫'}</div>
               </div>
             </div>
           </div>
@@ -744,40 +713,6 @@ ${excludeRule.trim() ? excludeRule.trim().split('\n').map((line) => `- ${line}`)
             </div>
           </div>
 
-          {isKeywordModalOpen && (
-            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
-              <div className="w-full max-w-xl bg-[#23273a] border border-gray-700 rounded-xl p-5">
-                <h4 className="text-white font-semibold mb-2">新增關鍵字</h4>
-                <p className="text-xs text-gray-400 mb-3">可用逗號或換行輸入多個關鍵字</p>
-                <textarea
-                  rows="6"
-                  value={keywordDraft}
-                  onChange={(e) => setKeywordDraft(e.target.value)}
-                  placeholder="例如：Edge AI, Industrial AI, Smart Factory"
-                  className="w-full bg-[#1e2130] border border-gray-700 rounded-md p-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-                />
-                <div className="flex justify-end gap-2 mt-4">
-                  <button
-                    type="button"
-                    onClick={() => {
-                      setKeywordDraft('');
-                      setIsKeywordModalOpen(false);
-                    }}
-                    className="px-4 py-2 bg-white/10 text-gray-200 rounded-md hover:bg-white/20"
-                  >
-                    取消
-                  </button>
-                  <button
-                    type="button"
-                    onClick={saveKeywordDraft}
-                    className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
-                  >
-                    存入
-                  </button>
-                </div>
-              </div>
-            </div>
-          )}
         </div>
       );
     };
