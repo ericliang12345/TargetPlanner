@@ -55,8 +55,7 @@
         { role: 'assistant', content: '我是 AI chatbot 小幫手，可協助你規劃搜客條件。' }
       ]);
       const totalSteps = 4;
-      const OPENAI_COMPAT_BASE_URL = 'http://172.22.212.233:18789/v1';
-      const OPENAI_COMPAT_BEARER = 'eric09200726';
+      const OPENAI_COMPAT_BASE_URL = '/api';
       const OPENAI_COMPAT_MODEL = 'openclaw:main';
 
       const steps = [
@@ -200,8 +199,7 @@
           const resp = await fetch(`${OPENAI_COMPAT_BASE_URL}/chat/completions`, {
             method: 'POST',
             headers: {
-              'Content-Type': 'application/json',
-              Authorization: `Bearer ${OPENAI_COMPAT_BEARER}`
+              'Content-Type': 'application/json'
             },
             body: JSON.stringify({
               model: OPENAI_COMPAT_MODEL,
@@ -680,7 +678,7 @@ ${emailTemplate.trim() ? emailTemplate.trim().split('\n').map((line) => `- ${lin
         <div className="bg-[#2a2d3e]/70 border border-gray-700 rounded-xl p-4 space-y-3 xl:sticky xl:top-6">
           <div>
             <h3 className="text-white font-semibold">AI Chatbot 小幫手</h3>
-            <p className="text-xs text-gray-400">對話協助規劃搜客條件</p>
+            <p className="text-xs text-gray-400">對話協助規劃搜客條件（需透過本機 relay 啟動）</p>
           </div>
           <div className="h-72 overflow-y-auto bg-[#1e2130] border border-gray-700 rounded-lg p-3 space-y-2">
             {chatMessages.map((msg, idx) => (
