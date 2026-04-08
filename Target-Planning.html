@@ -50,13 +50,6 @@
       const [searchRule, setSearchRule] = React.useState('');
       const [excludeRule, setExcludeRule] = React.useState('');
       const [validationErrors, setValidationErrors] = React.useState({});
-      const [chatInput, setChatInput] = React.useState('');
-      const [chatMessages, setChatMessages] = React.useState([
-        {
-          role: 'assistant',
-          content: '我是搜客規劃助理。你可以貼產品描述，我會協助你精準補齊：客群職稱、產業、搜尋規則與排除條件。'
-        }
-      ]);
       const totalSteps = 4;
 
       const steps = [
@@ -162,50 +155,6 @@
 
       const removeMultiValue = (value, selectedValues, setSelectedValues) => {
         setSelectedValues(selectedValues.filter((item) => item !== value));
-      };
-
-      const addUniqueValues = (base, incoming) => {
-        const merged = [...base];
-        incoming.forEach((item) => {
-          const value = item.trim();
-          if (value && !merged.includes(value)) merged.push(value);
-        });
-        return merged;
-      };
-
-      const buildSmartSearchRule = () => {
-        const channel = selectedChannel || 'LinkedIn';
-        const country = selectedCountry || '目標國家';
-        const industries = selectedIndustries.length ? selectedIndustries.join('、') : '目標產業';
-        const roles = selectedJobTitles.length ? selectedJobTitles.join('、') : '目標職稱';
-        const product = productName || '目標產品';
-        return `通路限定 ${channel}，地區鎖定 ${country}。優先篩選 ${industries} 相關企業中，職稱包含 ${roles} 的決策者；且內容需與 ${product} 或相關 Edge AI / Robotics 導入需求有關。`;
-      };
-
-      const getAssistantReply = (input) => {
-        const text = input.toLowerCase();
-        if (text.includes('職稱')) {
-          return '建議先鎖定決策與技術雙角色：CTO、CIO、VP of Engineering、Engineering Director、AI Lead。你可以按下方「建議客群職稱」一鍵帶入。';
-        }
-        if (text.includes('產業') || text.includes('工業') || text.includes('機器人')) {
-          return '針對工業電腦/邊緣AI/機器人，建議優先：工業自動化、智慧製造、邊緣 AI 平台、機器人系統整合、機器視覺 / AOI。';
-        }
-        if (text.includes('搜尋規則') || text.includes('規則')) {
-          return '搜尋規則可採「通路 + 地區 + 產業 + 職稱 + 專案意圖」五段式。我可以用你目前欄位內容自動產生一版。';
-        }
-        return '收到。我建議先完成必填欄位，再用右側快速按鈕一鍵補齊職稱、產業與搜尋規則，最後到第 4 步確認唯讀摘要。';
-      };
-
-      const sendChat = () => {
-        const message = chatInput.trim();
-        if (!message) return;
-        const reply = getAssistantReply(message);
-        setChatMessages((prev) => [
-          ...prev,
-          { role: 'user', content: message },
-          { role: 'assistant', content: reply }
-        ]);
-        setChatInput('');
       };
 
       const saveKeywordDraft = () => {
@@ -656,92 +605,6 @@ ${excludeRule.trim() ? excludeRule.trim().split('\n').map((line) => `- ${line}`)
         </div>
       );
 
-      const AIAssistantPanel = () => (
-        <div className="bg-[#2a2d3e]/70 border border-gray-700 rounded-xl p-4 space-y-4 xl:sticky xl:top-6">
-          <div>
-            <h3 className="text-white font-semibold">Chat AI 助理</h3>
-            <p className="text-xs text-gray-400 mt-1">協助你一起規劃，精準填寫搜客條件</p>
-          </div>
-
-          <div className="h-56 overflow-y-auto bg-[#1e2130] border border-gray-700 rounded-lg p-3 space-y-2">
-            {chatMessages.map((msg, idx) => (
-              <div key={idx} className={`text-xs leading-5 ${msg.role === 'assistant' ? 'text-gray-200' : 'text-blue-300'}`}>
-                <span className="opacity-70 mr-1">{msg.role === 'assistant' ? 'AI:' : '你:'}</span>
-                <span>{msg.content}</span>
-              </div>
-            ))}
-          </div>
-
-          <div className="flex gap-2">
-            <input
-              type="text"
-              value={chatInput}
-              onChange={(e) => setChatInput(e.target.value)}
-              onKeyDown={(e) => {
-                if (e.key === 'Enter') {
-                  e.preventDefault();
-                  sendChat();
-                }
-              }}
-              placeholder="例如：幫我補強搜尋規則"
-              className="flex-1 bg-[#1e2130] border border-gray-700 rounded-md p-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
-            />
-            <button
-              type="button"
-              onClick={sendChat}
-              className="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm rounded-md"
-            >
-              送出
-            </button>
-          </div>
-
-          <div className="grid grid-cols-1 gap-2">
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedJobTitles((prev) =>
-                  addUniqueValues(prev, ['CTO', 'CIO', 'VP of Engineering', 'Engineering Director', 'AI Lead'])
-                );
-              }}
-              className="text-left px-3 py-2 bg-white/5 hover:bg-white/10 border border-gray-700 rounded-md text-xs text-gray-200"
-            >
-              建議客群職稱
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setSelectedIndustries((prev) =>
-                  addUniqueValues(prev, ['工業自動化', '智慧製造', '邊緣 AI 平台', '機器人系統整合', '機器視覺 / AOI'])
-                );
-                clearValidationError('selectedIndustries');
-              }}
-              className="text-left px-3 py-2 bg-white/5 hover:bg-white/10 border border-gray-700 rounded-md text-xs text-gray-200"
-            >
-              建議產業條件
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setSearchRule(buildSmartSearchRule());
-                clearValidationError('searchRule');
-              }}
-              className="text-left px-3 py-2 bg-white/5 hover:bg-white/10 border border-gray-700 rounded-md text-xs text-gray-200"
-            >
-              自動產生搜尋規則
-            </button>
-            <button
-              type="button"
-              onClick={() => {
-                setKeywordTags((prev) => addUniqueValues(prev, ['Edge AI', 'Industrial AI', 'Robotics', 'Machine Vision']));
-              }}
-              className="text-left px-3 py-2 bg-white/5 hover:bg-white/10 border border-gray-700 rounded-md text-xs text-gray-200"
-            >
-              建議關鍵字
-            </button>
-          </div>
-        </div>
-      );
-
       return (
         <div className="min-h-screen text-gray-100 font-sans p-4 md:p-8">
           <div className="max-w-6xl mx-auto mb-10">
@@ -780,45 +643,39 @@ ${excludeRule.trim() ? excludeRule.trim().split('\n').map((line) => `- ${line}`)
               ))}
             </div>
 
-            <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
-              <div className="xl:col-span-8">
-                {currentStep === 1 && Step1()}
-                {currentStep === 2 && Step2()}
-                {currentStep === 3 && Step3()}
-                {currentStep === 4 && Step4()}
+            <div className="max-w-4xl mx-auto">
+              {currentStep === 1 && Step1()}
+              {currentStep === 2 && Step2()}
+              {currentStep === 3 && Step3()}
+              {currentStep === 4 && Step4()}
 
-                {currentStep < 4 && (
-                  <div className={`flex items-center mt-12 pt-8 border-t border-gray-800/50 ${currentStep === 1 ? 'justify-end' : 'justify-between'}`}>
-                    {currentStep > 1 && (
-                      <button
-                        onClick={prevStep}
-                        className="flex items-center space-x-2 px-6 py-2 rounded-lg transition-all text-gray-400 hover:text-white bg-white/5"
-                      >
-                        <span>返回</span>
-                      </button>
-                    )}
-
+              {currentStep < 4 && (
+                <div className={`flex items-center mt-12 pt-8 border-t border-gray-800/50 ${currentStep === 1 ? 'justify-end' : 'justify-between'}`}>
+                  {currentStep > 1 && (
                     <button
-                      onClick={nextStep}
-                      className="flex items-center space-x-2 px-8 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-all"
+                      onClick={prevStep}
+                      className="flex items-center space-x-2 px-6 py-2 rounded-lg transition-all text-gray-400 hover:text-white bg-white/5"
                     >
-                      <span>{currentStep === 3 ? '確認並搜尋' : '下一步'}</span>
+                      <span>返回</span>
                     </button>
-                  </div>
-                )}
+                  )}
 
-                {currentStep === 4 && (
-                  <div className="mt-12 pt-8 border-t border-gray-800/50 text-center">
-                    <button onClick={() => setCurrentStep(1)} className="text-gray-500 hover:text-white text-sm transition-colors">
-                      回到開發設定
-                    </button>
-                  </div>
-                )}
-              </div>
+                  <button
+                    onClick={nextStep}
+                    className="flex items-center space-x-2 px-8 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-all"
+                  >
+                    <span>{currentStep === 3 ? '確認並搜尋' : '下一步'}</span>
+                  </button>
+                </div>
+              )}
 
-              <div className="xl:col-span-4">
-                {AIAssistantPanel()}
-              </div>
+              {currentStep === 4 && (
+                <div className="mt-12 pt-8 border-t border-gray-800/50 text-center">
+                  <button onClick={() => setCurrentStep(1)} className="text-gray-500 hover:text-white text-sm transition-colors">
+                    回到開發設定
+                  </button>
+                </div>
+              )}
             </div>
           </div>
 
