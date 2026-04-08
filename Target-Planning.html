@@ -49,10 +49,14 @@
       const [emailTemplate, setEmailTemplate] = React.useState('');
       const [validationErrors, setValidationErrors] = React.useState({});
       const [chatInput, setChatInput] = React.useState('');
+      const [isChatLoading, setIsChatLoading] = React.useState(false);
       const [chatMessages, setChatMessages] = React.useState([
         { role: 'assistant', content: '我是 AI chatbot 小幫手，可協助你規劃搜客條件。' }
       ]);
       const totalSteps = 4;
+      const OPENAI_COMPAT_BASE_URL = 'http://172.22.212.233:18789/v1';
+      const OPENAI_COMPAT_BEARER = 'passwddd';
+      const OPENAI_COMPAT_MODEL = 'openclaw:main';
 
       const steps = [
         { id: 1, title: '定義目標市場' },
@@ -159,20 +163,73 @@
         setSelectedValues(selectedValues.filter((item) => item !== value));
       };
 
-      const getChatbotReply = (message) => {
-        const text = message.toLowerCase();
-        if (text.includes('職稱')) return '建議優先鎖定 CTO、CIO、Engineering Director、AI Lead。';
-        if (text.includes('產業')) return '可先選：工業自動化、智慧製造、邊緣 AI 平台、機器人系統整合。';
-        if (text.includes('搜尋規則')) return '你可以用「通路 + 國家 + 產業 + 職稱 + 導入需求」來寫搜尋規則。';
-        return '收到，你可以告訴我產品、目標國家、想找的職稱，我幫你整理建議。';
-      };
-
-      const sendChatMessage = () => {
+      const sendChatMessage = async () => {
+        if (isChatLoading) return;
         const message = chatInput.trim();
         if (!message) return;
-        const reply = getChatbotReply(message);
-        setChatMessages((prev) => [...prev, { role: 'user', content: message }, { role: 'assistant', content: reply }]);
+        const userMessage = { role: 'user', content: message };
+        const nextMessages = [...chatMessages, userMessage];
+        setChatMessages(nextMessages);
         setChatInput('');
+
+        const systemPrompt = `你是 B2B 搜客規劃助理，請用繁體中文回覆，回覆要短、可執行、結構化。
+目前表單摘要：
+- 專案名稱: ${projectName || '未填'}
+- 目標受眾: ${targetAudience || '未填'}
+- 產品名稱: ${productName || '未填'}
+- 產品連結: ${productLink || '未填'}
+- 產品特色介紹: ${productFeature || '未填'}
+- 選擇通路: ${selectedChannel || '未填'}
+- 區域(國家): ${selectedCountry || '未填'}
+- 客群職稱: ${selectedJobTitles.join(', ') || '未填'}
+- 產業: ${selectedIndustries.join(', ') || '未填'}
+- 搜尋規則: ${searchRule || '未填'}
+- 排除條件: ${excludeRule || '未填'}
+`;
+
+        const apiMessages = [
+          { role: 'system', content: systemPrompt },
+          ...nextMessages.map((m) => ({ role: m.role, content: m.content }))
+        ];
+
+        try {
+          setIsChatLoading(true);
+          const resp = await fetch(`${OPENAI_COMPAT_BASE_URL}/chat/completions`, {
+            method: 'POST',
+            headers: {
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${OPENAI_COMPAT_BEARER}`
+            },
+            body: JSON.stringify({
+              model: OPENAI_COMPAT_MODEL,
+              messages: apiMessages,
+              temperature: 0.3
+            })
+          });
+
+          if (!resp.ok) {
+            const errorText = await resp.text();
+            throw new Error(`HTTP ${resp.status}: ${errorText}`);
+          }
+
+          const data = await resp.json();
+          const assistantText =
+            data?.choices?.[0]?.message?.content ||
+            data?.choices?.[0]?.text ||
+            '目前模型沒有返回文字內容。';
+
+          setChatMessages((prev) => [...prev, { role: 'assistant', content: assistantText }]);
+        } catch (error) {
+          setChatMessages((prev) => [
+            ...prev,
+            {
+              role: 'assistant',
+              content: `連線失敗：${error.message || '無法連線到 API'}。請確認 API 位址、Bearer、CORS 與網路可達性。`
+            }
+          ]);
+        } finally {
+          setIsChatLoading(false);
+        }
       };
 
       const formatLocalDate = () => {
@@ -634,15 +691,17 @@ ${emailTemplate.trim() ? emailTemplate.trim().split('\n').map((line) => `- ${lin
                   sendChatMessage();
                 }
               }}
+              disabled={isChatLoading}
               placeholder="輸入想詢問的搜客條件..."
-              className="flex-1 bg-[#1e2130] border border-gray-700 rounded-md p-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+              className="flex-1 bg-[#1e2130] border border-gray-700 rounded-md p-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500 disabled:opacity-60"
             />
             <button
               type="button"
               onClick={sendChatMessage}
-              className="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-md text-sm"
+              disabled={isChatLoading}
+              className="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-md text-sm disabled:opacity-60"
             >
-              送出
+              {isChatLoading ? '送出中...' : '送出'}
             </button>
           </div>
         </div>
