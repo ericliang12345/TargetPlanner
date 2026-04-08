@@ -194,7 +194,7 @@
         return items.map((item) => `- ${item}`).join('\n');
       };
 
-      const handleExportMarkdown = () => {
+      const handleExportMarkdown = async () => {
         const projectTitle = projectName.trim() || '未命名專案';
         const date = formatLocalDate();
         const filename = `${sanitizeFileName(projectTitle)}_${date}.md`;
@@ -223,7 +223,7 @@ ${toBulletList(selectedIndustries)}
 ### 搜尋規則
 ${searchRule.trim() ? searchRule.trim().split('\n').map((line) => `- ${line}`).join('\n') : '- 未填寫'}
 
-### 排除條件規則
+### 排除條件
 ${excludeRule.trim() ? excludeRule.trim().split('\n').map((line) => `- ${line}`).join('\n') : '- 未填寫'}
 
 ### 開發信參考範本
@@ -232,6 +232,21 @@ ${emailTemplate.trim() ? emailTemplate.trim().split('\n').map((line) => `- ${lin
 ---
 記錄日期: ${date}
 `;
+
+        if (window.showDirectoryPicker) {
+          try {
+            const rootHandle = await window.showDirectoryPicker({ mode: 'readwrite' });
+            const projectHandle = await rootHandle.getDirectoryHandle('project', { create: true });
+            const fileHandle = await projectHandle.getFileHandle(filename, { create: true });
+            const writable = await fileHandle.createWritable();
+            await writable.write(markdown);
+            await writable.close();
+            alert(`已儲存到 project/${filename}`);
+            return;
+          } catch (err) {
+            // 使用者取消授權或瀏覽器限制時，回退到一般下載
+          }
+        }
 
         const blob = new Blob([markdown], { type: 'text/markdown;charset=utf-8' });
         const url = URL.createObjectURL(blob);
@@ -498,12 +513,12 @@ ${emailTemplate.trim() ? emailTemplate.trim().split('\n').map((line) => `- ${lin
               </div>
 
               <div>
-                <label className="text-xs text-gray-500 block mb-1">排除條件規則</label>
+                <label className="text-xs text-gray-500 block mb-1">排除條件</label>
                 <textarea
                   rows="3"
                   value={excludeRule}
                   onChange={(e) => setExcludeRule(e.target.value)}
-                  placeholder="請輸入排除規則，例如：排除 Intern、Student、Freelancer。"
+                  placeholder="請輸入排除條件，例如：排除 Intern、Student、Freelancer。"
                   className="w-full bg-[#1e2130] border border-gray-700 rounded-md p-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
                 />
               </div>
@@ -575,7 +590,7 @@ ${emailTemplate.trim() ? emailTemplate.trim().split('\n').map((line) => `- ${lin
                 <div className="text-white bg-[#1e2130] border border-gray-700 rounded-md px-3 py-2 whitespace-pre-wrap">{searchRule || '未填寫'}</div>
               </div>
               <div className="md:col-span-2">
-                <div className="text-gray-400 mb-1">排除條件規則</div>
+                <div className="text-gray-400 mb-1">排除條件</div>
                 <div className="text-white bg-[#1e2130] border border-gray-700 rounded-md px-3 py-2 whitespace-pre-wrap">{excludeRule || '未填寫'}</div>
               </div>
               <div className="md:col-span-2">
