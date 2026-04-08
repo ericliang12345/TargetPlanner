@@ -50,6 +50,10 @@
       const [searchRule, setSearchRule] = React.useState('');
       const [excludeRule, setExcludeRule] = React.useState('');
       const [validationErrors, setValidationErrors] = React.useState({});
+      const [chatInput, setChatInput] = React.useState('');
+      const [chatMessages, setChatMessages] = React.useState([
+        { role: 'assistant', content: '我是 AI chatbot 小幫手，可協助你規劃搜客條件。' }
+      ]);
       const totalSteps = 4;
 
       const steps = [
@@ -177,6 +181,22 @@
         setKeywordTags(merged);
         setKeywordDraft('');
         setIsKeywordModalOpen(false);
+      };
+
+      const getChatbotReply = (message) => {
+        const text = message.toLowerCase();
+        if (text.includes('職稱')) return '建議優先鎖定 CTO、CIO、Engineering Director、AI Lead。';
+        if (text.includes('產業')) return '可先選：工業自動化、智慧製造、邊緣 AI 平台、機器人系統整合。';
+        if (text.includes('搜尋規則')) return '你可以用「通路 + 國家 + 產業 + 職稱 + 導入需求」來寫搜尋規則。';
+        return '收到，你可以告訴我產品、目標國家、想找的職稱，我幫你整理建議。';
+      };
+
+      const sendChatMessage = () => {
+        const message = chatInput.trim();
+        if (!message) return;
+        const reply = getChatbotReply(message);
+        setChatMessages((prev) => [...prev, { role: 'user', content: message }, { role: 'assistant', content: reply }]);
+        setChatInput('');
       };
 
       const formatLocalDate = () => {
@@ -605,6 +625,45 @@ ${excludeRule.trim() ? excludeRule.trim().split('\n').map((line) => `- ${line}`)
         </div>
       );
 
+      const ChatPanel = () => (
+        <div className="bg-[#2a2d3e]/70 border border-gray-700 rounded-xl p-4 space-y-3 xl:sticky xl:top-6">
+          <div>
+            <h3 className="text-white font-semibold">AI Chatbot 小幫手</h3>
+            <p className="text-xs text-gray-400">對話協助規劃搜客條件</p>
+          </div>
+          <div className="h-72 overflow-y-auto bg-[#1e2130] border border-gray-700 rounded-lg p-3 space-y-2">
+            {chatMessages.map((msg, idx) => (
+              <div key={idx} className={`text-sm ${msg.role === 'assistant' ? 'text-gray-200' : 'text-blue-300'}`}>
+                <span className="opacity-70 mr-1">{msg.role === 'assistant' ? 'AI:' : '你:'}</span>
+                <span>{msg.content}</span>
+              </div>
+            ))}
+          </div>
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={chatInput}
+              onChange={(e) => setChatInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  sendChatMessage();
+                }
+              }}
+              placeholder="輸入想詢問的搜客條件..."
+              className="flex-1 bg-[#1e2130] border border-gray-700 rounded-md p-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+            <button
+              type="button"
+              onClick={sendChatMessage}
+              className="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-md text-sm"
+            >
+              送出
+            </button>
+          </div>
+        </div>
+      );
+
       return (
         <div className="min-h-screen text-gray-100 font-sans p-4 md:p-8">
           <div className="max-w-6xl mx-auto mb-10">
@@ -643,39 +702,45 @@ ${excludeRule.trim() ? excludeRule.trim().split('\n').map((line) => `- ${line}`)
               ))}
             </div>
 
-            <div className="max-w-4xl mx-auto">
-              {currentStep === 1 && Step1()}
-              {currentStep === 2 && Step2()}
-              {currentStep === 3 && Step3()}
-              {currentStep === 4 && Step4()}
+            <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+              <div className="xl:col-span-8">
+                {currentStep === 1 && Step1()}
+                {currentStep === 2 && Step2()}
+                {currentStep === 3 && Step3()}
+                {currentStep === 4 && Step4()}
 
-              {currentStep < 4 && (
-                <div className={`flex items-center mt-12 pt-8 border-t border-gray-800/50 ${currentStep === 1 ? 'justify-end' : 'justify-between'}`}>
-                  {currentStep > 1 && (
+                {currentStep < 4 && (
+                  <div className={`flex items-center mt-12 pt-8 border-t border-gray-800/50 ${currentStep === 1 ? 'justify-end' : 'justify-between'}`}>
+                    {currentStep > 1 && (
+                      <button
+                        onClick={prevStep}
+                        className="flex items-center space-x-2 px-6 py-2 rounded-lg transition-all text-gray-400 hover:text-white bg-white/5"
+                      >
+                        <span>返回</span>
+                      </button>
+                    )}
+
                     <button
-                      onClick={prevStep}
-                      className="flex items-center space-x-2 px-6 py-2 rounded-lg transition-all text-gray-400 hover:text-white bg-white/5"
+                      onClick={nextStep}
+                      className="flex items-center space-x-2 px-8 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-all"
                     >
-                      <span>返回</span>
+                      <span>{currentStep === 3 ? '確認並搜尋' : '下一步'}</span>
                     </button>
-                  )}
+                  </div>
+                )}
 
-                  <button
-                    onClick={nextStep}
-                    className="flex items-center space-x-2 px-8 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-all"
-                  >
-                    <span>{currentStep === 3 ? '確認並搜尋' : '下一步'}</span>
-                  </button>
-                </div>
-              )}
+                {currentStep === 4 && (
+                  <div className="mt-12 pt-8 border-t border-gray-800/50 text-center">
+                    <button onClick={() => setCurrentStep(1)} className="text-gray-500 hover:text-white text-sm transition-colors">
+                      回到開發設定
+                    </button>
+                  </div>
+                )}
+              </div>
 
-              {currentStep === 4 && (
-                <div className="mt-12 pt-8 border-t border-gray-800/50 text-center">
-                  <button onClick={() => setCurrentStep(1)} className="text-gray-500 hover:text-white text-sm transition-colors">
-                    回到開發設定
-                  </button>
-                </div>
-              )}
+              <div className="xl:col-span-4">
+                {ChatPanel()}
+              </div>
             </div>
           </div>
 
