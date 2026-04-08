@@ -56,7 +56,8 @@
         { role: 'assistant', content: '我是 AI chatbot 小幫手，可協助你規劃搜客條件。' }
       ]);
       const totalSteps = 4;
-      const OPENAI_COMPAT_BASE_URL = '/api';
+      const OPENAI_COMPAT_BASE_URL = 'http://172.22.212.233:18789/v1';
+      const OPENAI_COMPAT_BEARER = 'passwddd';
       const OPENAI_COMPAT_MODEL = 'openclaw:main';
 
       const steps = [
@@ -202,7 +203,8 @@
           const resp = await fetch(`${OPENAI_COMPAT_BASE_URL}/chat/completions`, {
             method: 'POST',
             headers: {
-              'Content-Type': 'application/json'
+              'Content-Type': 'application/json',
+              Authorization: `Bearer ${OPENAI_COMPAT_BEARER}`
             },
             body: JSON.stringify({
               model: OPENAI_COMPAT_MODEL,
