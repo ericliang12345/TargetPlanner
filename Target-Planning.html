@@ -1,0 +1,867 @@
+﻿<!DOCTYPE html>
+<html lang="zh-TW">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>開發設定 - Leads Discovery Setup</title>
+  <script src="https://cdn.tailwindcss.com"></script>
+  <script src="https://unpkg.com/react@18/umd/react.production.min.js"></script>
+  <script src="https://unpkg.com/react-dom@18/umd/react-dom.production.min.js"></script>
+  <script src="https://unpkg.com/@babel/standalone/babel.min.js"></script>
+  <script src="https://unpkg.com/lucide-react@0.321.0/dist/umd/lucide-react.min.js"></script>
+  <style>
+    body { background: #131522; }
+    @keyframes fadeIn { from { opacity: 0; } to { opacity: 1; } }
+    .animate-fade-in { animation: fadeIn .35s ease-out; }
+    ::-webkit-scrollbar { width: 8px; }
+    ::-webkit-scrollbar-track { background: #1e2130; }
+    ::-webkit-scrollbar-thumb { background: #374151; border-radius: 4px; }
+    ::-webkit-scrollbar-thumb:hover { background: #4b5563; }
+  </style>
+</head>
+<body>
+  <div id="root"></div>
+
+  <script type="text/babel">
+    const { Linkedin, Github, ChevronLeft, Send, Users, MoreHorizontal } =
+      typeof LucideReact !== 'undefined' ? LucideReact : {};
+
+    const Icon = ({ component: Component, ...props }) => {
+      if (!Component) return <span className="w-4 h-4 bg-gray-600 rounded-sm inline-block"></span>;
+      return <Component {...props} />;
+    };
+
+    const App = () => {
+      const [currentStep, setCurrentStep] = React.useState(1);
+      const [selectedChannel, setSelectedChannel] = React.useState('');
+      const [selectedCountry, setSelectedCountry] = React.useState('');
+      const [projectName, setProjectName] = React.useState('');
+      const [targetAudience, setTargetAudience] = React.useState('');
+      const [productName, setProductName] = React.useState('');
+      const [productLink, setProductLink] = React.useState('');
+      const [productFeature, setProductFeature] = React.useState('');
+      const [jobTitleInput, setJobTitleInput] = React.useState('');
+      const [selectedJobTitles, setSelectedJobTitles] = React.useState([]);
+      const [industryInput, setIndustryInput] = React.useState('');
+      const [selectedIndustries, setSelectedIndustries] = React.useState([]);
+      const [keywordTags, setKeywordTags] = React.useState(['ML', 'Vision AI', 'Computer Vision']);
+      const [isKeywordModalOpen, setIsKeywordModalOpen] = React.useState(false);
+      const [keywordDraft, setKeywordDraft] = React.useState('');
+      const [searchRule, setSearchRule] = React.useState('');
+      const [excludeRule, setExcludeRule] = React.useState('');
+      const [validationErrors, setValidationErrors] = React.useState({});
+      const [chatInput, setChatInput] = React.useState('');
+      const [chatMessages, setChatMessages] = React.useState([
+        {
+          role: 'assistant',
+          content: '我是搜客規劃助理。你可以貼產品描述，我會協助你精準補齊：客群職稱、產業、搜尋規則與排除條件。'
+        }
+      ]);
+      const totalSteps = 4;
+
+      const steps = [
+        { id: 1, title: '定義目標市場' },
+        { id: 2, title: '選擇通路' },
+        { id: 3, title: '精煉條件' },
+        { id: 4, title: '確認與搜尋' }
+      ];
+
+      const clearValidationError = (field) => {
+        setValidationErrors((prev) => {
+          if (!prev[field]) return prev;
+          const next = { ...prev };
+          delete next[field];
+          return next;
+        });
+      };
+
+      const nextStep = () => {
+        if (currentStep >= totalSteps) return;
+
+        const errors = {};
+        if (currentStep === 1) {
+          if (!projectName.trim()) errors.projectName = '此欄位為必填';
+        }
+        if (currentStep === 2) {
+          if (!selectedChannel.trim()) errors.selectedChannel = '此欄位為必填';
+          if (!selectedCountry.trim()) errors.selectedCountry = '此欄位為必填';
+          if (!selectedIndustries.length) errors.selectedIndustries = '此欄位為必填';
+        }
+        if (currentStep === 3) {
+          if (!searchRule.trim()) errors.searchRule = '此欄位為必填';
+        }
+
+        if (Object.keys(errors).length) {
+          setValidationErrors((prev) => ({ ...prev, ...errors }));
+          return;
+        }
+
+        setCurrentStep(currentStep + 1);
+      };
+      const prevStep = () => currentStep > 1 && setCurrentStep(currentStep - 1);
+
+      const techJobTitleOptions = [
+        'CTO',
+        'CIO',
+        'VP of Engineering',
+        'Engineering Director',
+        'Software Engineering Manager',
+        'Principal Engineer',
+        'Staff Engineer',
+        'AI Lead',
+        'Machine Learning Engineer',
+        'Data Scientist',
+        'Data Engineer',
+        'Product Manager',
+        'Technical Program Manager',
+        'Solutions Architect'
+      ];
+
+      const industryOptions = [
+        '工業電腦 (IPC)',
+        '工業自動化',
+        '智慧製造',
+        '邊緣 AI 平台',
+        'AIoT / 物聯網',
+        '機器人系統整合',
+        '協作機器人 (Cobots)',
+        '機器視覺 / AOI',
+        '半導體設備',
+        '倉儲與物流自動化',
+        '醫療設備',
+        '能源與公用事業'
+      ];
+
+      const countryOptions = [
+        '台灣',
+        '日本',
+        '韓國',
+        '新加坡',
+        '馬來西亞',
+        '泰國',
+        '越南',
+        '印度',
+        '美國',
+        '加拿大',
+        '德國',
+        '法國',
+        '英國'
+      ];
+
+      const addMultiValue = (rawValue, selectedValues, setSelectedValues, clearInput) => {
+        const value = rawValue.trim();
+        if (!value) return false;
+        if (selectedValues.includes(value)) {
+          clearInput('');
+          return false;
+        }
+        setSelectedValues([...selectedValues, value]);
+        clearInput('');
+        return true;
+      };
+
+      const removeMultiValue = (value, selectedValues, setSelectedValues) => {
+        setSelectedValues(selectedValues.filter((item) => item !== value));
+      };
+
+      const addUniqueValues = (base, incoming) => {
+        const merged = [...base];
+        incoming.forEach((item) => {
+          const value = item.trim();
+          if (value && !merged.includes(value)) merged.push(value);
+        });
+        return merged;
+      };
+
+      const buildSmartSearchRule = () => {
+        const channel = selectedChannel || 'LinkedIn';
+        const country = selectedCountry || '目標國家';
+        const industries = selectedIndustries.length ? selectedIndustries.join('、') : '目標產業';
+        const roles = selectedJobTitles.length ? selectedJobTitles.join('、') : '目標職稱';
+        const product = productName || '目標產品';
+        return `通路限定 ${channel}，地區鎖定 ${country}。優先篩選 ${industries} 相關企業中，職稱包含 ${roles} 的決策者；且內容需與 ${product} 或相關 Edge AI / Robotics 導入需求有關。`;
+      };
+
+      const getAssistantReply = (input) => {
+        const text = input.toLowerCase();
+        if (text.includes('職稱')) {
+          return '建議先鎖定決策與技術雙角色：CTO、CIO、VP of Engineering、Engineering Director、AI Lead。你可以按下方「建議客群職稱」一鍵帶入。';
+        }
+        if (text.includes('產業') || text.includes('工業') || text.includes('機器人')) {
+          return '針對工業電腦/邊緣AI/機器人，建議優先：工業自動化、智慧製造、邊緣 AI 平台、機器人系統整合、機器視覺 / AOI。';
+        }
+        if (text.includes('搜尋規則') || text.includes('規則')) {
+          return '搜尋規則可採「通路 + 地區 + 產業 + 職稱 + 專案意圖」五段式。我可以用你目前欄位內容自動產生一版。';
+        }
+        return '收到。我建議先完成必填欄位，再用右側快速按鈕一鍵補齊職稱、產業與搜尋規則，最後到第 4 步確認唯讀摘要。';
+      };
+
+      const sendChat = () => {
+        const message = chatInput.trim();
+        if (!message) return;
+        const reply = getAssistantReply(message);
+        setChatMessages((prev) => [
+          ...prev,
+          { role: 'user', content: message },
+          { role: 'assistant', content: reply }
+        ]);
+        setChatInput('');
+      };
+
+      const saveKeywordDraft = () => {
+        const newKeywords = keywordDraft
+          .split(/[\n,]/)
+          .map((item) => item.trim())
+          .filter(Boolean);
+
+        if (!newKeywords.length) {
+          setIsKeywordModalOpen(false);
+          setKeywordDraft('');
+          return;
+        }
+
+        const merged = [...keywordTags];
+        newKeywords.forEach((kw) => {
+          if (!merged.includes(kw)) merged.push(kw);
+        });
+
+        setKeywordTags(merged);
+        setKeywordDraft('');
+        setIsKeywordModalOpen(false);
+      };
+
+      const formatLocalDate = () => {
+        const now = new Date();
+        const y = now.getFullYear();
+        const m = String(now.getMonth() + 1).padStart(2, '0');
+        const d = String(now.getDate()).padStart(2, '0');
+        return `${y}-${m}-${d}`;
+      };
+
+      const sanitizeFileName = (value) =>
+        value
+          .trim()
+          .replace(/[\\/:*?"<>|]/g, '-')
+          .replace(/\s+/g, '_');
+
+      const toBulletList = (items) => {
+        if (!items.length) return '- 未填寫';
+        return items.map((item) => `- ${item}`).join('\n');
+      };
+
+      const handleExportMarkdown = () => {
+        const projectTitle = projectName.trim() || '未命名專案';
+        const date = formatLocalDate();
+        const filename = `${sanitizeFileName(projectTitle)}_${date}.md`;
+
+        const markdown = `# 搜尋條件記錄
+
+## 基本資訊
+- 專案名稱: ${projectName.trim() || '未填寫'}
+- 目標受眾: ${targetAudience.trim() || '未填寫'}
+- 選擇通路: ${selectedChannel || '未填寫'}
+- 區域 (國家): ${selectedCountry.trim() || '未填寫'}
+
+## 推廣產品
+- 產品名稱: ${productName.trim() || '未填寫'}
+- 產品連結: ${productLink.trim() || '未填寫'}
+- 產品特色介紹:
+${productFeature.trim() ? productFeature.trim().split('\n').map((line) => `  ${line}`).join('\n') : '  未填寫'}
+
+## 客群條件
+### 客群職稱
+${toBulletList(selectedJobTitles)}
+
+### 產業
+${toBulletList(selectedIndustries)}
+
+## 關鍵字條件
+### 關鍵字
+${toBulletList(keywordTags)}
+
+### 搜尋規則
+${searchRule.trim() ? searchRule.trim().split('\n').map((line) => `- ${line}`).join('\n') : '- 未填寫'}
+
+### 排除條件規則
+${excludeRule.trim() ? excludeRule.trim().split('\n').map((line) => `- ${line}`).join('\n') : '- 未填寫'}
+
+---
+記錄日期: ${date}
+`;
+
+        const blob = new Blob([markdown], { type: 'text/markdown;charset=utf-8' });
+        const url = URL.createObjectURL(blob);
+        const a = document.createElement('a');
+        a.href = url;
+        a.download = filename;
+        document.body.appendChild(a);
+        a.click();
+        document.body.removeChild(a);
+        URL.revokeObjectURL(url);
+      };
+
+      const Step1 = () => (
+        <div className="space-y-6 animate-fade-in">
+          <div className="space-y-4">
+            <div>
+              <label className="block text-sm text-gray-400 mb-1">專案名稱 *</label>
+              <input
+                type="text"
+                value={projectName}
+                onChange={(e) => {
+                  setProjectName(e.target.value);
+                  if (e.target.value.trim()) clearValidationError('projectName');
+                }}
+                placeholder="例如：Q3 Edge AI Outreach"
+                className={`w-full bg-[#2a2d3e] border rounded-md p-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                  validationErrors.projectName ? 'border-red-500' : 'border-gray-700'
+                }`}
+              />
+              {validationErrors.projectName && <div className="mt-1 text-xs text-red-400">{validationErrors.projectName}</div>}
+            </div>
+
+            <div>
+              <label className="block text-sm text-gray-400 mb-1">目標受眾</label>
+              <textarea
+                rows="2"
+                value={targetAudience}
+                onChange={(e) => setTargetAudience(e.target.value)}
+                placeholder="例如：尋找對 LLM / Vision AI PoC 感興趣的 Edge AI 決策者"
+                className="w-full bg-[#2a2d3e] border border-gray-700 rounded-md p-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+              />
+            </div>
+
+            <div>
+              <label className="block text-sm text-gray-400 mb-1">加入推廣產品</label>
+              <div className="space-y-3">
+                <input
+                  type="text"
+                  value={productName}
+                  onChange={(e) => setProductName(e.target.value)}
+                  placeholder="產品名稱"
+                  className="w-full bg-[#2a2d3e] border border-gray-700 rounded-md p-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+                <input
+                  type="url"
+                  value={productLink}
+                  onChange={(e) => setProductLink(e.target.value)}
+                  placeholder="產品連結，例如：https://www.advantech.com/zh-tw/products/..."
+                  className="w-full bg-[#2a2d3e] border border-gray-700 rounded-md p-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+                <textarea
+                  rows="3"
+                  value={productFeature}
+                  onChange={(e) => setProductFeature(e.target.value)}
+                  placeholder="填寫產品特色介紹"
+                  className="w-full bg-[#2a2d3e] border border-gray-700 rounded-md p-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+
+      const Step2 = () => {
+        const channels = [
+          { id: 'LinkedIn', label: 'LinkedIn', icon: Linkedin, users: '1,780 用戶' },
+          { id: 'Github', label: 'Github', icon: Github, users: '820 用戶' }
+        ];
+
+        return (
+          <div className="space-y-6 animate-fade-in">
+            <div className="bg-[#2a2d3e] p-4 rounded-lg border border-gray-700">
+              <div className="flex justify-between items-center mb-4">
+                <h3 className="text-sm font-medium text-gray-300">選擇通路 (單選)</h3>
+                <Icon component={MoreHorizontal} className="w-4 h-4 text-gray-500" />
+              </div>
+
+              <div className="grid grid-cols-1 md:grid-cols-2 gap-3 mb-6">
+                {channels.map((channel) => {
+                  const isSelected = selectedChannel === channel.id;
+                  return (
+                    <button
+                      key={channel.id}
+                      type="button"
+                      onClick={() => {
+                        setSelectedChannel(channel.id);
+                        clearValidationError('selectedChannel');
+                      }}
+                      className={`flex items-center justify-between p-3 rounded-md transition-colors ${
+                        isSelected
+                          ? 'bg-blue-900/30 border border-blue-500/50 text-blue-300'
+                          : 'bg-[#1e2130] border border-gray-700 text-gray-300 hover:border-gray-500'
+                      }`}
+                    >
+                      <div className="flex items-center space-x-2">
+                        <span className={`w-4 h-4 rounded-full border ${
+                          isSelected ? 'border-blue-400 bg-blue-500/20' : 'border-gray-500'
+                        }`}></span>
+                        <Icon component={channel.icon} className="w-4 h-4" />
+                        <span>{channel.label}</span>
+                      </div>
+                      <span className="text-xs opacity-70">{channel.users}</span>
+                    </button>
+                  );
+                })}
+              </div>
+              {validationErrors.selectedChannel && <div className="mt-1 mb-4 text-xs text-red-400">{validationErrors.selectedChannel}</div>}
+
+              <div className="space-y-3">
+                <div>
+                  <label className="text-xs text-gray-500 block mb-1">區域 (國家) (單選) *</label>
+                  <input
+                    type="text"
+                    list="country-options"
+                    value={selectedCountry}
+                    onChange={(e) => {
+                      setSelectedCountry(e.target.value);
+                      if (e.target.value.trim()) clearValidationError('selectedCountry');
+                    }}
+                    placeholder="請選擇國家"
+                    className={`w-full bg-[#1e2130] border rounded-md p-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                      validationErrors.selectedCountry ? 'border-red-500' : 'border-gray-700'
+                    }`}
+                  />
+                  <datalist id="country-options">
+                    {countryOptions.map((country) => (
+                      <option key={country} value={country} />
+                    ))}
+                  </datalist>
+                  {validationErrors.selectedCountry && <div className="mt-1 text-xs text-red-400">{validationErrors.selectedCountry}</div>}
+                </div>
+                <div>
+                  <label className="text-xs text-gray-500 block mb-1">客群職稱 (可多選)</label>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      list="tech-job-titles"
+                      value={jobTitleInput}
+                      onChange={(e) => setJobTitleInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          addMultiValue(jobTitleInput, selectedJobTitles, setSelectedJobTitles, setJobTitleInput);
+                        }
+                      }}
+                      placeholder="請選擇或輸入職稱，例如：CTO"
+                      className="flex-1 bg-[#1e2130] border border-gray-700 rounded-md p-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => addMultiValue(jobTitleInput, selectedJobTitles, setSelectedJobTitles, setJobTitleInput)}
+                      className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-md text-sm"
+                    >
+                      新增
+                    </button>
+                  </div>
+                  <datalist id="tech-job-titles">
+                    {techJobTitleOptions.map((title) => (
+                      <option key={title} value={title} />
+                    ))}
+                  </datalist>
+                  <div className="flex flex-wrap gap-2 mt-2">
+                    {selectedJobTitles.map((title) => (
+                      <button
+                        key={title}
+                        type="button"
+                        onClick={() => removeMultiValue(title, selectedJobTitles, setSelectedJobTitles)}
+                        className="px-2 py-1 bg-gray-700 rounded text-xs text-gray-200 hover:bg-gray-600"
+                        title="點擊移除"
+                      >
+                        {title} ×
+                      </button>
+                    ))}
+                  </div>
+                </div>
+                <div>
+                  <label className="text-xs text-gray-500 block mb-1">產業 (可多選) *</label>
+                  <div className="flex gap-2">
+                    <input
+                      type="text"
+                      list="industry-options"
+                      value={industryInput}
+                      onChange={(e) => setIndustryInput(e.target.value)}
+                      onKeyDown={(e) => {
+                        if (e.key === 'Enter') {
+                          e.preventDefault();
+                          if (addMultiValue(industryInput, selectedIndustries, setSelectedIndustries, setIndustryInput)) {
+                            clearValidationError('selectedIndustries');
+                          }
+                        }
+                      }}
+                      placeholder="請選擇或輸入產業"
+                      className="flex-1 bg-[#1e2130] border border-gray-700 rounded-md p-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                    />
+                    <button
+                      type="button"
+                      onClick={() => {
+                        if (addMultiValue(industryInput, selectedIndustries, setSelectedIndustries, setIndustryInput)) {
+                          clearValidationError('selectedIndustries');
+                        }
+                      }}
+                      className="px-4 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-md text-sm"
+                    >
+                      新增
+                    </button>
+                  </div>
+                  <datalist id="industry-options">
+                    {industryOptions.map((industry) => (
+                      <option key={industry} value={industry} />
+                    ))}
+                  </datalist>
+                  <div className="flex flex-wrap gap-2 mt-2">
+                    {selectedIndustries.map((industry) => (
+                      <button
+                        key={industry}
+                        type="button"
+                        onClick={() => removeMultiValue(industry, selectedIndustries, setSelectedIndustries)}
+                        className="px-2 py-1 bg-gray-700 rounded text-xs text-gray-200 hover:bg-gray-600"
+                        title="點擊移除"
+                      >
+                        {industry} ×
+                      </button>
+                    ))}
+                  </div>
+                  {validationErrors.selectedIndustries && <div className="mt-1 text-xs text-red-400">{validationErrors.selectedIndustries}</div>}
+                </div>
+              </div>
+            </div>
+          </div>
+        );
+      };
+
+      const Step3 = () => (
+        <div className="space-y-6 animate-fade-in">
+          <div className="bg-[#2a2d3e] p-6 rounded-lg border border-gray-700">
+            <h3 className="text-sm font-medium text-gray-300 mb-4">關鍵字條件設定</h3>
+            <div className="flex flex-wrap gap-2 mb-6">
+              {keywordTags.map((kw) => (
+                <span key={kw} className="px-3 py-1.5 bg-blue-600/20 border border-blue-500/30 rounded-full text-sm text-blue-400">
+                  {kw}
+                </span>
+              ))}
+              <button
+                type="button"
+                onClick={() => setIsKeywordModalOpen(true)}
+                className="px-3 py-1.5 border border-dashed border-gray-600 rounded-full text-sm text-gray-400 hover:text-white hover:border-gray-400"
+              >
+                + 新增
+              </button>
+            </div>
+
+            <div className="space-y-4">
+              <div>
+                <label className="text-xs text-gray-500 block mb-1">搜尋規則 *</label>
+                <textarea
+                  rows="3"
+                  value={searchRule}
+                  onChange={(e) => {
+                    setSearchRule(e.target.value);
+                    if (e.target.value.trim()) clearValidationError('searchRule');
+                  }}
+                  placeholder="請輸入搜尋規則，例如：職稱需包含 CTO 或 Engineering Director，且有 Edge AI 專案經驗。"
+                  className={`w-full bg-[#1e2130] border rounded-md p-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-500 ${
+                    validationErrors.searchRule ? 'border-red-500' : 'border-gray-700'
+                  }`}
+                />
+                {validationErrors.searchRule && <div className="mt-1 text-xs text-red-400">{validationErrors.searchRule}</div>}
+              </div>
+
+              <div>
+                <label className="text-xs text-gray-500 block mb-1">排除條件規則</label>
+                <textarea
+                  rows="3"
+                  value={excludeRule}
+                  onChange={(e) => setExcludeRule(e.target.value)}
+                  placeholder="請輸入排除規則，例如：排除 Intern、Student、Freelancer。"
+                  className="w-full bg-[#1e2130] border border-gray-700 rounded-md p-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+              </div>
+            </div>
+          </div>
+        </div>
+      );
+
+      const Step4 = () => (
+        <div className="space-y-6 animate-fade-in">
+          <div className="bg-[#2a2d3e]/70 border border-gray-700 rounded-xl p-5 space-y-4">
+            <h3 className="text-base font-semibold text-white">已填寫資訊（唯讀）</h3>
+
+            <div className="grid grid-cols-1 md:grid-cols-2 gap-4 text-sm">
+              <div>
+                <div className="text-gray-400 mb-1">專案名稱 *</div>
+                <div className="text-white bg-[#1e2130] border border-gray-700 rounded-md px-3 py-2">{projectName || '未填寫'}</div>
+              </div>
+              <div>
+                <div className="text-gray-400 mb-1">選擇通路 *</div>
+                <div className="text-white bg-[#1e2130] border border-gray-700 rounded-md px-3 py-2">{selectedChannel || '未填寫'}</div>
+              </div>
+              <div className="md:col-span-2">
+                <div className="text-gray-400 mb-1">目標受眾</div>
+                <div className="text-white bg-[#1e2130] border border-gray-700 rounded-md px-3 py-2 whitespace-pre-wrap">{targetAudience || '未填寫'}</div>
+              </div>
+              <div>
+                <div className="text-gray-400 mb-1">產品名稱</div>
+                <div className="text-white bg-[#1e2130] border border-gray-700 rounded-md px-3 py-2">{productName || '未填寫'}</div>
+              </div>
+              <div>
+                <div className="text-gray-400 mb-1">產品連結</div>
+                <div className="text-white bg-[#1e2130] border border-gray-700 rounded-md px-3 py-2 break-all">
+                  {productLink ? <a className="text-blue-400 hover:text-blue-300 underline" href={productLink} target="_blank" rel="noreferrer">{productLink}</a> : '未填寫'}
+                </div>
+              </div>
+              <div className="md:col-span-2">
+                <div className="text-gray-400 mb-1">產品特色介紹</div>
+                <div className="text-white bg-[#1e2130] border border-gray-700 rounded-md px-3 py-2 whitespace-pre-wrap">{productFeature || '未填寫'}</div>
+              </div>
+              <div>
+                <div className="text-gray-400 mb-1">區域 (國家) *</div>
+                <div className="text-white bg-[#1e2130] border border-gray-700 rounded-md px-3 py-2">{selectedCountry || '未填寫'}</div>
+              </div>
+              <div>
+                <div className="text-gray-400 mb-1">客群職稱</div>
+                <div className="text-white bg-[#1e2130] border border-gray-700 rounded-md px-3 py-2">
+                  {selectedJobTitles.length ? selectedJobTitles.join(', ') : '未填寫'}
+                </div>
+              </div>
+              <div>
+                <div className="text-gray-400 mb-1">產業 *</div>
+                <div className="text-white bg-[#1e2130] border border-gray-700 rounded-md px-3 py-2">
+                  {selectedIndustries.length ? selectedIndustries.join(', ') : '未填寫'}
+                </div>
+              </div>
+              <div>
+                <div className="text-gray-400 mb-1">關鍵字條件</div>
+                <div className="text-white bg-[#1e2130] border border-gray-700 rounded-md px-3 py-2">
+                  {keywordTags.length ? keywordTags.join(', ') : '未填寫'}
+                </div>
+              </div>
+              <div className="md:col-span-2">
+                <div className="text-gray-400 mb-1">搜尋規則 *</div>
+                <div className="text-white bg-[#1e2130] border border-gray-700 rounded-md px-3 py-2 whitespace-pre-wrap">{searchRule || '未填寫'}</div>
+              </div>
+              <div className="md:col-span-2">
+                <div className="text-gray-400 mb-1">排除條件規則</div>
+                <div className="text-white bg-[#1e2130] border border-gray-700 rounded-md px-3 py-2 whitespace-pre-wrap">{excludeRule || '未填寫'}</div>
+              </div>
+            </div>
+          </div>
+          <button
+            type="button"
+            onClick={handleExportMarkdown}
+            className="w-full py-3 bg-blue-600 hover:bg-blue-700 text-white font-bold rounded-lg"
+          >
+            開始搜尋
+          </button>
+        </div>
+      );
+
+      const AIAssistantPanel = () => (
+        <div className="bg-[#2a2d3e]/70 border border-gray-700 rounded-xl p-4 space-y-4 xl:sticky xl:top-6">
+          <div>
+            <h3 className="text-white font-semibold">Chat AI 助理</h3>
+            <p className="text-xs text-gray-400 mt-1">協助你一起規劃，精準填寫搜客條件</p>
+          </div>
+
+          <div className="h-56 overflow-y-auto bg-[#1e2130] border border-gray-700 rounded-lg p-3 space-y-2">
+            {chatMessages.map((msg, idx) => (
+              <div key={idx} className={`text-xs leading-5 ${msg.role === 'assistant' ? 'text-gray-200' : 'text-blue-300'}`}>
+                <span className="opacity-70 mr-1">{msg.role === 'assistant' ? 'AI:' : '你:'}</span>
+                <span>{msg.content}</span>
+              </div>
+            ))}
+          </div>
+
+          <div className="flex gap-2">
+            <input
+              type="text"
+              value={chatInput}
+              onChange={(e) => setChatInput(e.target.value)}
+              onKeyDown={(e) => {
+                if (e.key === 'Enter') {
+                  e.preventDefault();
+                  sendChat();
+                }
+              }}
+              placeholder="例如：幫我補強搜尋規則"
+              className="flex-1 bg-[#1e2130] border border-gray-700 rounded-md p-2 text-sm text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+            />
+            <button
+              type="button"
+              onClick={sendChat}
+              className="px-3 py-2 bg-blue-600 hover:bg-blue-700 text-white text-sm rounded-md"
+            >
+              送出
+            </button>
+          </div>
+
+          <div className="grid grid-cols-1 gap-2">
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedJobTitles((prev) =>
+                  addUniqueValues(prev, ['CTO', 'CIO', 'VP of Engineering', 'Engineering Director', 'AI Lead'])
+                );
+              }}
+              className="text-left px-3 py-2 bg-white/5 hover:bg-white/10 border border-gray-700 rounded-md text-xs text-gray-200"
+            >
+              建議客群職稱
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSelectedIndustries((prev) =>
+                  addUniqueValues(prev, ['工業自動化', '智慧製造', '邊緣 AI 平台', '機器人系統整合', '機器視覺 / AOI'])
+                );
+                clearValidationError('selectedIndustries');
+              }}
+              className="text-left px-3 py-2 bg-white/5 hover:bg-white/10 border border-gray-700 rounded-md text-xs text-gray-200"
+            >
+              建議產業條件
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setSearchRule(buildSmartSearchRule());
+                clearValidationError('searchRule');
+              }}
+              className="text-left px-3 py-2 bg-white/5 hover:bg-white/10 border border-gray-700 rounded-md text-xs text-gray-200"
+            >
+              自動產生搜尋規則
+            </button>
+            <button
+              type="button"
+              onClick={() => {
+                setKeywordTags((prev) => addUniqueValues(prev, ['Edge AI', 'Industrial AI', 'Robotics', 'Machine Vision']));
+              }}
+              className="text-left px-3 py-2 bg-white/5 hover:bg-white/10 border border-gray-700 rounded-md text-xs text-gray-200"
+            >
+              建議關鍵字
+            </button>
+          </div>
+        </div>
+      );
+
+      return (
+        <div className="min-h-screen text-gray-100 font-sans p-4 md:p-8">
+          <div className="max-w-6xl mx-auto mb-10">
+            <div className="flex items-center space-x-2 mb-8">
+              <div className="w-8 h-8 bg-gradient-to-br from-blue-500 to-indigo-600 rounded flex items-center justify-center">
+                <span className="font-bold text-sm">S:</span>
+              </div>
+              <h1 className="text-xl font-semibold tracking-tight text-white">
+                {currentStep === 4 ? '搜尋結果 (Discovery Results)' : '開發設定 (Leads Discovery Setup)'}
+              </h1>
+            </div>
+
+            <div className="flex items-center justify-between mb-12 max-w-4xl mx-auto overflow-x-auto pb-4">
+              {steps.map((step, index) => (
+                <React.Fragment key={step.id}>
+                  <div className="flex flex-col items-center space-y-2 group cursor-pointer min-w-[80px]" onClick={() => setCurrentStep(step.id)}>
+                    <div
+                      className={`w-8 h-8 rounded-full flex items-center justify-center text-xs font-bold transition-all duration-300 ${
+                        currentStep >= step.id
+                          ? 'bg-emerald-500 text-black shadow-lg shadow-emerald-500/20'
+                          : 'bg-gray-800 text-gray-500'
+                      }`}
+                    >
+                      {currentStep > step.id ? '\u2713' : step.id}
+                    </div>
+                    <span className={`text-xs whitespace-nowrap ${currentStep >= step.id ? 'text-white font-medium' : 'text-gray-500'}`}>
+                      {step.title}
+                    </span>
+                  </div>
+                  {index < steps.length - 1 && (
+                    <div className={`flex-1 h-[1px] min-w-[20px] mx-2 mb-6 transition-all duration-500 ${
+                      currentStep > index + 1 ? 'bg-emerald-500' : 'bg-gray-800'
+                    }`}></div>
+                  )}
+                </React.Fragment>
+              ))}
+            </div>
+
+            <div className="grid grid-cols-1 xl:grid-cols-12 gap-6 items-start">
+              <div className="xl:col-span-8">
+                {currentStep === 1 && Step1()}
+                {currentStep === 2 && Step2()}
+                {currentStep === 3 && Step3()}
+                {currentStep === 4 && Step4()}
+
+                {currentStep < 4 && (
+                  <div className={`flex items-center mt-12 pt-8 border-t border-gray-800/50 ${currentStep === 1 ? 'justify-end' : 'justify-between'}`}>
+                    {currentStep > 1 && (
+                      <button
+                        onClick={prevStep}
+                        className="flex items-center space-x-2 px-6 py-2 rounded-lg transition-all text-gray-400 hover:text-white bg-white/5"
+                      >
+                        <span>返回</span>
+                      </button>
+                    )}
+
+                    <button
+                      onClick={nextStep}
+                      className="flex items-center space-x-2 px-8 py-2 bg-blue-600 hover:bg-blue-700 text-white rounded-lg transition-all"
+                    >
+                      <span>{currentStep === 3 ? '確認並搜尋' : '下一步'}</span>
+                    </button>
+                  </div>
+                )}
+
+                {currentStep === 4 && (
+                  <div className="mt-12 pt-8 border-t border-gray-800/50 text-center">
+                    <button onClick={() => setCurrentStep(1)} className="text-gray-500 hover:text-white text-sm transition-colors">
+                      回到開發設定
+                    </button>
+                  </div>
+                )}
+              </div>
+
+              <div className="xl:col-span-4">
+                {AIAssistantPanel()}
+              </div>
+            </div>
+          </div>
+
+          {isKeywordModalOpen && (
+            <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/60 p-4">
+              <div className="w-full max-w-xl bg-[#23273a] border border-gray-700 rounded-xl p-5">
+                <h4 className="text-white font-semibold mb-2">新增關鍵字</h4>
+                <p className="text-xs text-gray-400 mb-3">可用逗號或換行輸入多個關鍵字</p>
+                <textarea
+                  rows="6"
+                  value={keywordDraft}
+                  onChange={(e) => setKeywordDraft(e.target.value)}
+                  placeholder="例如：Edge AI, Industrial AI, Smart Factory"
+                  className="w-full bg-[#1e2130] border border-gray-700 rounded-md p-3 text-white focus:outline-none focus:ring-2 focus:ring-blue-500"
+                />
+                <div className="flex justify-end gap-2 mt-4">
+                  <button
+                    type="button"
+                    onClick={() => {
+                      setKeywordDraft('');
+                      setIsKeywordModalOpen(false);
+                    }}
+                    className="px-4 py-2 bg-white/10 text-gray-200 rounded-md hover:bg-white/20"
+                  >
+                    取消
+                  </button>
+                  <button
+                    type="button"
+                    onClick={saveKeywordDraft}
+                    className="px-4 py-2 bg-blue-600 text-white rounded-md hover:bg-blue-700"
+                  >
+                    存入
+                  </button>
+                </div>
+              </div>
+            </div>
+          )}
+        </div>
+      );
+    };
+
+    const rootElement = document.getElementById('root');
+    ReactDOM.createRoot(rootElement).render(<App />);
+  </script>
+</body>
+</html>
