@@ -50,12 +50,13 @@
       const [validationErrors, setValidationErrors] = React.useState({});
       const [chatInput, setChatInput] = React.useState('');
       const [isChatLoading, setIsChatLoading] = React.useState(false);
+      const [chatHttpStatus, setChatHttpStatus] = React.useState('');
       const [chatMessages, setChatMessages] = React.useState([
         { role: 'assistant', content: '我是 AI chatbot 小幫手，可協助你規劃搜客條件。' }
       ]);
       const totalSteps = 4;
       const OPENAI_COMPAT_BASE_URL = 'http://172.22.212.233:18789/v1';
-      const OPENAI_COMPAT_BEARER = 'passwddd';
+      const OPENAI_COMPAT_BEARER = 'eric09200726';
       const OPENAI_COMPAT_MODEL = 'openclaw:main';
 
       const steps = [
@@ -192,8 +193,10 @@
           ...nextMessages.map((m) => ({ role: m.role, content: m.content }))
         ];
 
+        let statusCaptured = false;
         try {
           setIsChatLoading(true);
+          setChatHttpStatus('');
           const resp = await fetch(`${OPENAI_COMPAT_BASE_URL}/chat/completions`, {
             method: 'POST',
             headers: {
@@ -209,6 +212,8 @@
 
           if (!resp.ok) {
             const errorText = await resp.text();
+            setChatHttpStatus(`HTTP ${resp.status} ${resp.statusText || ''} | ${errorText}`.trim());
+            statusCaptured = true;
             throw new Error(`HTTP ${resp.status}: ${errorText}`);
           }
 
@@ -218,8 +223,13 @@
             data?.choices?.[0]?.text ||
             '目前模型沒有返回文字內容。';
 
+          setChatHttpStatus(`HTTP ${resp.status} ${resp.statusText || 'OK'}`);
+          statusCaptured = true;
           setChatMessages((prev) => [...prev, { role: 'assistant', content: assistantText }]);
         } catch (error) {
+          if (!statusCaptured) {
+            setChatHttpStatus(`NETWORK_ERROR | ${error.message || 'Failed to fetch'}`);
+          }
           setChatMessages((prev) => [
             ...prev,
             {
@@ -704,6 +714,11 @@ ${emailTemplate.trim() ? emailTemplate.trim().split('\n').map((line) => `- ${lin
               {isChatLoading ? '送出中...' : '送出'}
             </button>
           </div>
+          {chatHttpStatus && (
+            <div className="text-xs text-red-300 bg-red-500/10 border border-red-500/30 rounded-md px-2 py-1">
+              {chatHttpStatus}
+            </div>
+          )}
         </div>
       );
 
